@@ -1,0 +1,1684 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🔮 타로 2026 - v2.1 API</title>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // ============= 78장 전체 카드 데이터 =============
+    const TAROT_78_CARDS = [
+      // 메이저 아르카나 (22장)
+      { id: "major_00", name_ko: "바보", name_en: "The Fool", category: "major", number: 0, upright: ["새로운 시작", "순수함", "모험", "자유로운 영혼"], reversed: ["무모함", "경솔함", "방향 상실", "준비 부족"] },
+      { id: "major_01", name_ko: "마법사", name_en: "The Magician", category: "major", number: 1, upright: ["창조력", "의지력", "능력", "자신감"], reversed: ["기만", "조작", "재능 낭비", "우유부단함"] },
+      { id: "major_02", name_ko: "여사제", name_en: "The High Priestess", category: "major", number: 2, upright: ["직관", "내면의 목소리", "신비", "지혜"], reversed: ["비밀", "억압된 감정", "직관 무시"] },
+      { id: "major_03", name_ko: "여황제", name_en: "The Empress", category: "major", number: 3, upright: ["풍요", "모성애", "자연", "창조성"], reversed: ["의존성", "질식할 듯한 사랑", "창의력 부족"] },
+      { id: "major_04", name_ko: "황제", name_en: "The Emperor", category: "major", number: 4, upright: ["권위", "구조", "통제력", "안정성"], reversed: ["독재", "경직성", "권위 남용"] },
+      { id: "major_05", name_ko: "교황", name_en: "The Hierophant", category: "major", number: 5, upright: ["전통", "교육", "영성", "도덕"], reversed: ["반항", "비관습적", "자유로운 사고"] },
+      { id: "major_06", name_ko: "연인", name_en: "The Lovers", category: "major", number: 6, upright: ["사랑", "조화", "관계", "선택"], reversed: ["불화", "잘못된 선택", "관계 문제"] },
+      { id: "major_07", name_ko: "전차", name_en: "The Chariot", category: "major", number: 7, upright: ["승리", "의지력", "결단력", "진전"], reversed: ["통제 상실", "방향성 결여", "좌절"] },
+      { id: "major_08", name_ko: "힘", name_en: "Strength", category: "major", number: 8, upright: ["내면의 힘", "용기", "인내", "자제력"], reversed: ["나약함", "자기 의심", "에너지 부족"] },
+      { id: "major_09", name_ko: "은둔자", name_en: "The Hermit", category: "major", number: 9, upright: ["성찰", "내면 탐구", "지혜", "고독"], reversed: ["고립", "외로움", "철회", "거부"] },
+      { id: "major_10", name_ko: "운명의 바퀴", name_en: "Wheel of Fortune", category: "major", number: 10, upright: ["행운", "변화", "순환", "운명"], reversed: ["불운", "저항", "변화에 대한 두려움"] },
+      { id: "major_11", name_ko: "정의", name_en: "Justice", category: "major", number: 11, upright: ["공정성", "진실", "법", "책임"], reversed: ["불공정", "편견", "회피", "불명예"] },
+      { id: "major_12", name_ko: "매달린 사람", name_en: "The Hanged Man", category: "major", number: 12, upright: ["희생", "새로운 관점", "대기", "내려놓음"], reversed: ["지연", "저항", "헛된 희생"] },
+      { id: "major_13", name_ko: "죽음", name_en: "Death", category: "major", number: 13, upright: ["변화", "종료", "새로운 시작", "변형"], reversed: ["변화에 대한 저항", "정체", "집착"] },
+      { id: "major_14", name_ko: "절제", name_en: "Temperance", category: "major", number: 14, upright: ["균형", "조화", "인내", "절제"], reversed: ["불균형", "과잉", "조급함"] },
+      { id: "major_15", name_ko: "악마", name_en: "The Devil", category: "major", number: 15, upright: ["속박", "중독", "물질주의", "집착"], reversed: ["해방", "자유", "깨달음", "극복"] },
+      { id: "major_16", name_ko: "탑", name_en: "The Tower", category: "major", number: 16, upright: ["급격한 변화", "파괴", "혼란", "계시"], reversed: ["재난 회피", "변화에 대한 두려움"] },
+      { id: "major_17", name_ko: "별", name_en: "The Star", category: "major", number: 17, upright: ["희망", "영감", "평온", "치유"], reversed: ["절망", "신뢰 상실", "좌절"] },
+      { id: "major_18", name_ko: "달", name_en: "The Moon", category: "major", number: 18, upright: ["환상", "직관", "무의식", "불안"], reversed: ["혼란 해소", "진실 드러남"] },
+      { id: "major_19", name_ko: "태양", name_en: "The Sun", category: "major", number: 19, upright: ["기쁨", "성공", "활력", "긍정성"], reversed: ["과도한 낙관", "지연된 성공"] },
+      { id: "major_20", name_ko: "심판", name_en: "Judgement", category: "major", number: 20, upright: ["부활", "재탄생", "내면의 부름", "용서"], reversed: ["자기 의심", "과거에 대한 집착"] },
+      { id: "major_21", name_ko: "세계", name_en: "The World", category: "major", number: 21, upright: ["완성", "성취", "통합", "만족"], reversed: ["미완성", "지연", "목표 부족"] },
+      
+      // 완드 (14장)
+      { id: "wands_01", name_ko: "완드 에이스", name_en: "Ace of Wands", category: "wands", number: 1, upright: ["새로운 기회", "열정", "창의성", "시작"], reversed: ["지연", "좌절", "에너지 부족"] },
+      { id: "wands_02", name_ko: "완드 2", name_en: "Two of Wands", category: "wands", number: 2, upright: ["계획", "미래 전망", "진전", "결정"], reversed: ["두려움", "우유부단", "계획 부족"] },
+      { id: "wands_03", name_ko: "완드 3", name_en: "Three of Wands", category: "wands", number: 3, upright: ["확장", "전망", "선견지명", "무역"], reversed: ["지연", "좌절", "제한"] },
+      { id: "wands_04", name_ko: "완드 4", name_en: "Four of Wands", category: "wands", number: 4, upright: ["축하", "조화", "결혼", "가정"], reversed: ["불안정", "갈등", "전환"] },
+      { id: "wands_05", name_ko: "완드 5", name_en: "Five of Wands", category: "wands", number: 5, upright: ["갈등", "경쟁", "긴장", "의견 차이"], reversed: ["회피", "내적 갈등", "조화"] },
+      { id: "wands_06", name_ko: "완드 6", name_en: "Six of Wands", category: "wands", number: 6, upright: ["승리", "인정", "성공", "자부심"], reversed: ["실패", "자만", "비난"] },
+      { id: "wands_07", name_ko: "완드 7", name_en: "Seven of Wands", category: "wands", number: 7, upright: ["방어", "용기", "인내", "도전"], reversed: ["항복", "굴복", "압도됨"] },
+      { id: "wands_08", name_ko: "완드 8", name_en: "Eight of Wands", category: "wands", number: 8, upright: ["속도", "빠른 행동", "진전", "소식"], reversed: ["지연", "좌절", "서두름"] },
+      { id: "wands_09", name_ko: "완드 9", name_en: "Nine of Wands", category: "wands", number: 9, upright: ["회복력", "끈기", "경계", "지구력"], reversed: ["피로", "포기", "편집증"] },
+      { id: "wands_10", name_ko: "완드 10", name_en: "Ten of Wands", category: "wands", number: 10, upright: ["부담", "책임", "과중함", "스트레스"], reversed: ["해방", "위임", "부담 내려놓기"] },
+      { id: "wands_page", name_ko: "완드 페이지", name_en: "Page of Wands", category: "wands", number: 11, upright: ["열정", "탐험", "발견", "자유"], reversed: ["산만", "조급함", "불안정"] },
+      { id: "wands_knight", name_ko: "완드 나이트", name_en: "Knight of Wands", category: "wands", number: 12, upright: ["모험", "충동", "열정", "에너지"], reversed: ["무모함", "조급함", "공격성"] },
+      { id: "wands_queen", name_ko: "완드 퀸", name_en: "Queen of Wands", category: "wands", number: 13, upright: ["자신감", "독립", "활력", "결단력"], reversed: ["질투", "독선", "불안정"] },
+      { id: "wands_king", name_ko: "완드 킹", name_en: "King of Wands", category: "wands", number: 14, upright: ["리더십", "비전", "기업가 정신", "명예"], reversed: ["독재", "무모함", "오만"] },
+      
+      // 컵 (14장)
+      { id: "cups_01", name_ko: "컵 에이스", name_en: "Ace of Cups", category: "cups", number: 1, upright: ["새로운 사랑", "감정", "직관", "친밀감"], reversed: ["감정 억압", "막힌 감정", "외로움"] },
+      { id: "cups_02", name_ko: "컵 2", name_en: "Two of Cups", category: "cups", number: 2, upright: ["파트너십", "사랑", "조화", "연결"], reversed: ["불균형", "단절", "불화"] },
+      { id: "cups_03", name_ko: "컵 3", name_en: "Three of Cups", category: "cups", number: 3, upright: ["축하", "우정", "공동체", "기쁨"], reversed: ["과잉", "고립", "독립"] },
+      { id: "cups_04", name_ko: "컵 4", name_en: "Four of Cups", category: "cups", number: 4, upright: ["명상", "고민", "재평가", "무관심"], reversed: ["새로운 전망", "각성", "동기부여"] },
+      { id: "cups_05", name_ko: "컵 5", name_en: "Five of Cups", category: "cups", number: 5, upright: ["상실", "슬픔", "실망", "후회"], reversed: ["회복", "용서", "앞으로 나아감"] },
+      { id: "cups_06", name_ko: "컵 6", name_en: "Six of Cups", category: "cups", number: 6, upright: ["향수", "추억", "순수함", "재회"], reversed: ["과거 집착", "미성숙", "미래 지향"] },
+      { id: "cups_07", name_ko: "컵 7", name_en: "Seven of Cups", category: "cups", number: 7, upright: ["선택", "환상", "기회", "상상"], reversed: ["현실", "명확성", "결정"] },
+      { id: "cups_08", name_ko: "컵 8", name_en: "Eight of Cups", category: "cups", number: 8, upright: ["포기", "탐색", "실망", "철회"], reversed: ["두려움", "회피", "정체"] },
+      { id: "cups_09", name_ko: "컵 9", name_en: "Nine of Cups", category: "cups", number: 9, upright: ["만족", "소원 성취", "기쁨", "풍요"], reversed: ["불만족", "탐욕", "과잉"] },
+      { id: "cups_10", name_ko: "컵 10", name_en: "Ten of Cups", category: "cups", number: 10, upright: ["행복", "조화", "가족", "완성"], reversed: ["불화", "단절", "가치 갈등"] },
+      { id: "cups_page", name_ko: "컵 페이지", name_en: "Page of Cups", category: "cups", number: 11, upright: ["창의성", "직관", "호기심", "가능성"], reversed: ["미성숙", "불안정", "환상"] },
+      { id: "cups_knight", name_ko: "컵 나이트", name_en: "Knight of Cups", category: "cups", number: 12, upright: ["낭만", "매력", "상상력", "이상주의"], reversed: ["비현실적", "변덕", "좌절"] },
+      { id: "cups_queen", name_ko: "컵 퀸", name_en: "Queen of Cups", category: "cups", number: 13, upright: ["공감", "직관", "양육", "민감함"], reversed: ["불안정", "의존", "과민"] },
+      { id: "cups_king", name_ko: "컵 킹", name_en: "King of Cups", category: "cups", number: 14, upright: ["감정 균형", "지혜", "외교", "통제"], reversed: ["감정 조작", "변덕", "억압"] },
+      
+      // 소드 (14장)
+      { id: "swords_01", name_ko: "소드 에이스", name_en: "Ace of Swords", category: "swords", number: 1, upright: ["돌파구", "명확성", "통찰력", "진실"], reversed: ["혼란", "잔인함", "폭력"] },
+      { id: "swords_02", name_ko: "소드 2", name_en: "Two of Swords", category: "swords", number: 2, upright: ["교착 상태", "우유부단", "회피", "균형"], reversed: ["결정", "혼란", "정보 과잉"] },
+      { id: "swords_03", name_ko: "소드 3", name_en: "Three of Swords", category: "swords", number: 3, upright: ["상심", "슬픔", "배신", "이별"], reversed: ["회복", "용서", "화해"] },
+      { id: "swords_04", name_ko: "소드 4", name_en: "Four of Swords", category: "swords", number: 4, upright: ["휴식", "명상", "회복", "고요"], reversed: ["소진", "정체", "불안"] },
+      { id: "swords_05", name_ko: "소드 5", name_en: "Five of Swords", category: "swords", number: 5, upright: ["갈등", "패배", "배신", "불명예"], reversed: ["화해", "용서", "후회"] },
+      { id: "swords_06", name_ko: "소드 6", name_en: "Six of Swords", category: "swords", number: 6, upright: ["전환", "이동", "진전", "탈출"], reversed: ["정체", "저항", "미완성"] },
+      { id: "swords_07", name_ko: "소드 7", name_en: "Seven of Swords", category: "swords", number: 7, upright: ["기만", "전략", "은밀함", "회피"], reversed: ["폭로", "정직", "양심"] },
+      { id: "swords_08", name_ko: "소드 8", name_en: "Eight of Swords", category: "swords", number: 8, upright: ["제한", "속박", "희생자 의식", "자기 억압"], reversed: ["해방", "자유", "새 관점"] },
+      { id: "swords_09", name_ko: "소드 9", name_en: "Nine of Swords", category: "swords", number: 9, upright: ["불안", "악몽", "두려움", "걱정"], reversed: ["회복", "희망", "직면"] },
+      { id: "swords_10", name_ko: "소드 10", name_en: "Ten of Swords", category: "swords", number: 10, upright: ["종말", "배신", "상실", "고통"], reversed: ["회복", "재생", "저항"] },
+      { id: "swords_page", name_ko: "소드 페이지", name_en: "Page of Swords", category: "swords", number: 11, upright: ["호기심", "경계", "정신 활동", "감시"], reversed: ["험담", "기만", "스파이"] },
+      { id: "swords_knight", name_ko: "소드 나이트", name_en: "Knight of Swords", category: "swords", number: 12, upright: ["야심", "행동", "직접성", "권위"], reversed: ["무모함", "충동", "무례함"] },
+      { id: "swords_queen", name_ko: "소드 퀸", name_en: "Queen of Swords", category: "swords", number: 13, upright: ["명확함", "독립", "지성", "통찰력"], reversed: ["냉담", "잔인함", "쓴맛"] },
+      { id: "swords_king", name_ko: "소드 킹", name_en: "King of Swords", category: "swords", number: 14, upright: ["권위", "진실", "지성", "명확성"], reversed: ["조종", "잔인함", "폭군"] },
+      
+      // 펜타클 (14장)
+      { id: "pentacles_01", name_ko: "펜타클 에이스", name_en: "Ace of Pentacles", category: "pentacles", number: 1, upright: ["새로운 기회", "번영", "안정", "시작"], reversed: ["기회 상실", "불안정", "탐욕"] },
+      { id: "pentacles_02", name_ko: "펜타클 2", name_en: "Two of Pentacles", category: "pentacles", number: 2, upright: ["균형", "적응", "우선순위", "유연성"], reversed: ["불균형", "혼란", "과부하"] },
+      { id: "pentacles_03", name_ko: "펜타클 3", name_en: "Three of Pentacles", category: "pentacles", number: 3, upright: ["협업", "학습", "숙련", "품질"], reversed: ["불협화음", "개인주의", "무능"] },
+      { id: "pentacles_04", name_ko: "펜타클 4", name_en: "Four of Pentacles", category: "pentacles", number: 4, upright: ["보존", "통제", "안정", "소유"], reversed: ["인색", "탐욕", "물질주의"] },
+      { id: "pentacles_05", name_ko: "펜타클 5", name_en: "Five of Pentacles", category: "pentacles", number: 5, upright: ["궁핍", "불안정", "고립", "우려"], reversed: ["회복", "개선", "용서"] },
+      { id: "pentacles_06", name_ko: "펜타클 6", name_en: "Six of Pentacles", category: "pentacles", number: 6, upright: ["관대함", "나눔", "번영", "자선"], reversed: ["빚", "이기심", "일방적 관계"] },
+      { id: "pentacles_07", name_ko: "펜타클 7", name_en: "Seven of Pentacles", category: "pentacles", number: 7, upright: ["평가", "인내", "투자", "보상"], reversed: ["지연", "좌절", "보상 부족"] },
+      { id: "pentacles_08", name_ko: "펜타클 8", name_en: "Eight of Pentacles", category: "pentacles", number: 8, upright: ["숙련", "헌신", "기술", "노력"], reversed: ["태만", "야망 부족", "완벽주의"] },
+      { id: "pentacles_09", name_ko: "펜타클 9", name_en: "Nine of Pentacles", category: "pentacles", number: 9, upright: ["자립", "풍요", "사치", "성취"], reversed: ["과시", "불안정", "과도한 의존"] },
+      { id: "pentacles_10", name_ko: "펜타클 10", name_en: "Ten of Pentacles", category: "pentacles", number: 10, upright: ["부", "유산", "가족", "전통"], reversed: ["재정 불안", "가족 갈등"] },
+      { id: "pentacles_page", name_ko: "펜타클 페이지", name_en: "Page of Pentacles", category: "pentacles", number: 11, upright: ["야망", "근면", "학습", "목표"], reversed: ["무책임", "방황", "현실성 부족"] },
+      { id: "pentacles_knight", name_ko: "펜타클 나이트", name_en: "Knight of Pentacles", category: "pentacles", number: 12, upright: ["책임감", "신중함", "헌신", "인내"], reversed: ["지루함", "완고함", "게으름"] },
+      { id: "pentacles_queen", name_ko: "펜타클 퀸", name_en: "Queen of Pentacles", category: "pentacles", number: 13, upright: ["양육", "실용성", "풍요", "안정"], reversed: ["불안정", "질투", "물질주의"] },
+      { id: "pentacles_king", name_ko: "펜타클 킹", name_en: "King of Pentacles", category: "pentacles", number: 14, upright: ["부", "비즈니스", "리더십", "안정"], reversed: ["탐욕", "물질주의", "부패"] }
+    ];
+
+    // ============= 스프레드 정의 =============
+    const SPREAD_TYPES = {
+      ONE_CARD: {
+        id: 'one_card',
+        name: '원 카드',
+        icon: '🎴',
+        description: '오늘의 운세나 간단한 질문',
+        cardCount: 1,
+        positions: [
+          { id: 'answer', label: '답변' }
+        ]
+      },
+      THREE_CARD: {
+        id: 'three_card',
+        name: '쓰리 카드',
+        icon: '🎴🎴🎴',
+        description: '과거-현재-미래의 흐름',
+        cardCount: 3,
+        positions: [
+          { id: 'past', label: '과거' },
+          { id: 'present', label: '현재' },
+          { id: 'future', label: '미래' }
+        ]
+      },
+      FIVE_CARD: {
+        id: 'five_card',
+        name: '관계 스프레드',
+        icon: '💕',
+        description: '관계와 상황 분석',
+        cardCount: 5,
+        positions: [
+          { id: 'self', label: '나' },
+          { id: 'other', label: '상대방' },
+          { id: 'connection', label: '관계' },
+          { id: 'challenge', label: '장애물' },
+          { id: 'outcome', label: '결과' }
+        ]
+      },
+      SEVEN_CARD: {
+        id: 'seven_card',
+        name: '호스슈 스프레드',
+        icon: '🧲',
+        description: '종합적인 상황 분석',
+        cardCount: 7,
+        positions: [
+          { id: 'past', label: '과거' },
+          { id: 'present', label: '현재' },
+          { id: 'hidden', label: '숨겨진 영향' },
+          { id: 'advice', label: '조언' },
+          { id: 'people', label: '주변 사람들' },
+          { id: 'hopes', label: '희망과 두려움' },
+          { id: 'outcome', label: '결과' }
+        ]
+      },
+      CELTIC_CROSS: {
+        id: 'celtic_cross',
+        name: '켈틱 크로스',
+        icon: '✝️',
+        description: '가장 상세한 종합 분석',
+        cardCount: 10,
+        positions: [
+          { id: 'present', label: '현재 상황' },
+          { id: 'challenge', label: '도전' },
+          { id: 'past', label: '과거' },
+          { id: 'future', label: '가까운 미래' },
+          { id: 'above', label: '최선' },
+          { id: 'below', label: '기반' },
+          { id: 'advice', label: '조언' },
+          { id: 'external', label: '외부 영향' },
+          { id: 'hopes', label: '희망과 두려움' },
+          { id: 'outcome', label: '최종 결과' }
+        ]
+      }
+    };
+
+    const STORAGE_KEY = 'tarot2026_history';
+    const STATS_KEY = 'tarot2026_stats';
+    const SETTINGS_KEY = 'tarot2026_settings';
+    const API_KEY_STORAGE = 'tarot2026_api_key';
+
+    // ============= API 키 관리 =============
+    function saveApiKey(apiKey) {
+      try {
+        localStorage.setItem(API_KEY_STORAGE, apiKey);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function getApiKey() {
+      try {
+        return localStorage.getItem(API_KEY_STORAGE) || '';
+      } catch {
+        return '';
+      }
+    }
+
+    function deleteApiKey() {
+      try {
+        localStorage.removeItem(API_KEY_STORAGE);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    // ============= 기본 함수 =============
+    function shuffleArray(array) {
+      const shuffled = [...array];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      return shuffled;
+    }
+
+    function pickCardsForSpread(spreadType) {
+      const shuffled = shuffleArray(TAROT_78_CARDS);
+      const selectedCards = shuffled.slice(0, spreadType.cardCount);
+      
+      return selectedCards.map((card, index) => {
+        const orientation = Math.random() < 0.5 ? "upright" : "reversed";
+        const position = spreadType.positions[index];
+        
+        return {
+          ...card,
+          position: position.id,
+          positionLabel: position.label,
+          orientation: orientation,
+          orientationLabel: orientation === "upright" ? "정방향" : "역방향"
+        };
+      });
+    }
+
+    // ============= 공유 함수 =============
+    function encodeCardsToURL(cards, spreadType) {
+      const encoded = cards.map(card => 
+        `${card.id}_${card.orientation}`
+      ).join(',');
+      const baseUrl = window.location.href.split('?')[0];
+      return `${baseUrl}?spread=${spreadType.id}&cards=${encoded}`;
+    }
+
+    function decodeCardsFromURL() {
+      const params = new URLSearchParams(window.location.search);
+      const spreadId = params.get('spread');
+      const cardsParam = params.get('cards');
+      
+      if (!cardsParam || !spreadId) return null;
+      
+      try {
+        const spread = Object.values(SPREAD_TYPES).find(s => s.id === spreadId);
+        if (!spread) return null;
+
+        const cardCodes = cardsParam.split(',');
+        
+        return cardCodes.map((code, index) => {
+          const [id, orientation] = code.split('_');
+          const card = TAROT_78_CARDS.find(c => c.id === id);
+          
+          if (!card) return null;
+          
+          const position = spread.positions[index];
+          
+          return {
+            ...card,
+            position: position.id,
+            positionLabel: position.label,
+            orientation: orientation,
+            orientationLabel: orientation === "upright" ? "정방향" : "역방향"
+          };
+        }).filter(Boolean);
+      } catch {
+        return null;
+      }
+    }
+
+    function generateShareText(cards, spreadType, interpretation) {
+      let text = `🔮 타로 2026 - ${spreadType.name} 결과\n\n`;
+      
+      cards.forEach(card => {
+        text += `${card.positionLabel}: ${card.name_ko} (${card.orientationLabel})\n`;
+      });
+      
+      if (interpretation) {
+        text += `\n해석:\n${interpretation}\n`;
+      }
+      
+      text += `\n${window.location.href}`;
+      
+      return text;
+    }
+
+    async function copyToClipboard(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand('copy');
+          document.body.removeChild(textarea);
+          return true;
+        } catch {
+          document.body.removeChild(textarea);
+          return false;
+        }
+      }
+    }
+
+    // ============= 통계 함수 =============
+    function initStats() {
+      try {
+        const stats = localStorage.getItem(STATS_KEY);
+        if (!stats) {
+          const initialStats = {
+            totalReadings: 0,
+            cardFrequency: {},
+            orientationStats: { upright: 0, reversed: 0 },
+            positionStats: {},
+            hourlyStats: {},
+            spreadUsage: {},
+            firstReading: null,
+            lastReading: null
+          };
+          localStorage.setItem(STATS_KEY, JSON.stringify(initialStats));
+          return initialStats;
+        }
+        return JSON.parse(stats);
+      } catch {
+        return null;
+      }
+    }
+
+    function getStats() {
+      try {
+        const stats = localStorage.getItem(STATS_KEY);
+        return stats ? JSON.parse(stats) : initStats();
+      } catch {
+        return initStats();
+      }
+    }
+
+    function updateStats(cards, spreadType) {
+      try {
+        const stats = getStats();
+        const now = new Date();
+
+        stats.totalReadings++;
+        stats.lastReading = now.toISOString();
+        if (!stats.firstReading) stats.firstReading = now.toISOString();
+
+        // 스프레드 사용 통계
+        if (!stats.spreadUsage[spreadType.id]) {
+          stats.spreadUsage[spreadType.id] = 0;
+        }
+        stats.spreadUsage[spreadType.id]++;
+
+        // 시간대별 통계
+        const hour = now.getHours();
+        stats.hourlyStats[hour] = (stats.hourlyStats[hour] || 0) + 1;
+
+        cards.forEach(card => {
+          // 카드 빈도
+          if (!stats.cardFrequency[card.id]) {
+            stats.cardFrequency[card.id] = 0;
+          }
+          stats.cardFrequency[card.id]++;
+
+          // 방향 통계
+          if (card.orientation === 'upright') {
+            stats.orientationStats.upright++;
+          } else {
+            stats.orientationStats.reversed++;
+          }
+
+          // 위치별 통계
+          if (!stats.positionStats[card.position]) {
+            stats.positionStats[card.position] = {};
+          }
+          if (!stats.positionStats[card.position][card.id]) {
+            stats.positionStats[card.position][card.id] = 0;
+          }
+          stats.positionStats[card.position][card.id]++;
+        });
+
+        localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function getHourlyDistribution() {
+      const stats = getStats();
+      const distribution = [];
+      for (let i = 0; i < 24; i++) {
+        distribution.push({
+          hour: i,
+          count: stats.hourlyStats[i] || 0
+        });
+      }
+      return distribution;
+    }
+
+    function getTopCards(limit = 5) {
+      const stats = getStats();
+      const entries = Object.entries(stats.cardFrequency)
+        .map(([id, count]) => {
+          const card = TAROT_78_CARDS.find(c => c.id === id);
+          return { card, count };
+        })
+        .filter(item => item.card)
+        .sort((a, b) => b.count - a.count)
+        .slice(0, limit);
+      
+      return entries;
+    }
+
+    // ============= 저장/불러오기 =============
+    function saveReading(cards, interpretation, spreadType) {
+      try {
+        const history = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        const newReading = {
+          id: Date.now(),
+          timestamp: new Date().toISOString(),
+          spreadType: spreadType.id,
+          spreadName: spreadType.name,
+          cards: cards,
+          interpretation: interpretation,
+          date: new Date().toLocaleDateString('ko-KR')
+        };
+        
+        history.unshift(newReading);
+        if (history.length > 20) history.splice(20);
+        
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+        updateStats(cards, spreadType);
+        
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function getHistory() {
+      try {
+        const data = localStorage.getItem(STORAGE_KEY);
+        return data ? JSON.parse(data) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function deleteReading(id) {
+      try {
+        const history = getHistory();
+        const filtered = history.filter(r => r.id !== id);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(filtered));
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    // ============= 관리자 함수 =============
+    function exportToCSV() {
+      const history = getHistory();
+      if (history.length === 0) {
+        alert('내보낼 데이터가 없습니다.');
+        return;
+      }
+
+      let csv = '날짜,시간,스프레드,카드들\n';
+      
+      history.forEach(reading => {
+        const date = reading.date;
+        const time = new Date(reading.timestamp).toLocaleTimeString('ko-KR');
+        const spread = reading.spreadName;
+        const cards = reading.cards.map(c => `${c.name_ko}(${c.orientationLabel})`).join(';');
+        
+        csv += `${date},${time},${spread},"${cards}"\n`;
+      });
+
+      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `타로2026_히스토리_${new Date().toISOString().split('T')[0]}.csv`;
+      link.click();
+    }
+
+    function exportToJSON() {
+      const history = getHistory();
+      const stats = getStats();
+      
+      if (history.length === 0 && stats.totalReadings === 0) {
+        alert('내보낼 데이터가 없습니다.');
+        return;
+      }
+
+      const data = {
+        exportDate: new Date().toISOString(),
+        version: '2.1',
+        history: history,
+        stats: stats
+      };
+
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `타로2026_백업_${new Date().toISOString().split('T')[0]}.json`;
+      link.click();
+    }
+
+    function importFromJSON(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        
+        reader.onload = (e) => {
+          try {
+            const data = JSON.parse(e.target.result);
+            
+            if (!data.history || !data.stats) {
+              throw new Error('잘못된 파일 형식입니다.');
+            }
+
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data.history));
+            localStorage.setItem(STATS_KEY, JSON.stringify(data.stats));
+            
+            resolve(true);
+          } catch (error) {
+            reject(error);
+          }
+        };
+        
+        reader.onerror = () => reject(new Error('파일 읽기 실패'));
+        reader.readAsText(file);
+      });
+    }
+
+    function resetAllData() {
+      if (confirm('⚠️ 모든 데이터를 삭제하시겠습니까?\n이 작업은 되돌릴 수 없습니다.')) {
+        if (confirm('정말로 삭제하시겠습니까? 히스토리와 통계가 모두 사라집니다.')) {
+          localStorage.removeItem(STORAGE_KEY);
+          localStorage.removeItem(STATS_KEY);
+          initStats();
+          return true;
+        }
+      }
+      return false;
+    }
+
+    // ============= Chart 컴포넌트 =============
+    function OrientationChart() {
+      const canvasRef = useRef(null);
+      const chartRef = useRef(null);
+
+      useEffect(() => {
+        const stats = getStats();
+        const ctx = canvasRef.current.getContext('2d');
+
+        if (chartRef.current) {
+          chartRef.current.destroy();
+        }
+
+        chartRef.current = new Chart(ctx, {
+          type: 'doughnut',
+          data: {
+            labels: ['정방향', '역방향'],
+            datasets: [{
+              data: [stats.orientationStats.upright, stats.orientationStats.reversed],
+              backgroundColor: ['#10b981', '#ef4444'],
+              borderWidth: 0
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: {
+                  color: '#e9d5ff',
+                  font: { size: 14 }
+                }
+              }
+            }
+          }
+        });
+
+        return () => {
+          if (chartRef.current) {
+            chartRef.current.destroy();
+          }
+        };
+      }, []);
+
+      return <canvas ref={canvasRef}></canvas>;
+    }
+
+    function HourlyChart() {
+      const canvasRef = useRef(null);
+      const chartRef = useRef(null);
+
+      useEffect(() => {
+        const hourlyDist = getHourlyDistribution();
+        const ctx = canvasRef.current.getContext('2d');
+
+        if (chartRef.current) {
+          chartRef.current.destroy();
+        }
+
+        chartRef.current = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: hourlyDist.map(h => `${h.hour}시`),
+            datasets: [{
+              label: '리딩 횟수',
+              data: hourlyDist.map(h => h.count),
+              borderColor: '#a78bfa',
+              backgroundColor: 'rgba(167, 139, 250, 0.1)',
+              fill: true,
+              tension: 0.4
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                display: false
+              }
+            },
+            scales: {
+              y: {
+                beginAtZero: true,
+                ticks: {
+                  color: '#e9d5ff',
+                  stepSize: 1
+                },
+                grid: {
+                  color: 'rgba(233, 213, 255, 0.1)'
+                }
+              },
+              x: {
+                ticks: {
+                  color: '#e9d5ff',
+                  maxRotation: 45,
+                  minRotation: 45
+                },
+                grid: {
+                  display: false
+                }
+              }
+            }
+          }
+        });
+
+        return () => {
+          if (chartRef.current) {
+            chartRef.current.destroy();
+          }
+        };
+      }, []);
+
+      return <canvas ref={canvasRef}></canvas>;
+    }
+
+    function TopCardsChart() {
+      const canvasRef = useRef(null);
+      const chartRef = useRef(null);
+
+      useEffect(() => {
+        const topCards = getTopCards(5);
+        const ctx = canvasRef.current.getContext('2d');
+
+        if (chartRef.current) {
+          chartRef.current.destroy();
+        }
+
+        chartRef.current = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: topCards.map(item => item.card.name_ko),
+            datasets: [{
+              label: '등장 횟수',
+              data: topCards.map(item => item.count),
+              backgroundColor: '#8b5cf6',
+              borderRadius: 8
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                display: false
+              }
+            },
+            scales: {
+              x: {
+                beginAtZero: true,
+                ticks: {
+                  color: '#e9d5ff',
+                  stepSize: 1
+                },
+                grid: {
+                  color: 'rgba(233, 213, 255, 0.1)'
+                }
+              },
+              y: {
+                ticks: {
+                  color: '#e9d5ff'
+                },
+                grid: {
+                  display: false
+                }
+              }
+            }
+          }
+        });
+
+        return () => {
+          if (chartRef.current) {
+            chartRef.current.destroy();
+          }
+        };
+      }, []);
+
+      return <canvas ref={canvasRef}></canvas>;
+    }
+
+    function PositionChart() {
+      const canvasRef = useRef(null);
+      const chartRef = useRef(null);
+
+      useEffect(() => {
+        const stats = getStats();
+        const positions = Object.keys(stats.positionStats);
+        const counts = positions.map(pos => {
+          const cards = stats.positionStats[pos];
+          return Object.values(cards).reduce((sum, count) => sum + count, 0);
+        });
+
+        const ctx = canvasRef.current.getContext('2d');
+
+        if (chartRef.current) {
+          chartRef.current.destroy();
+        }
+
+        chartRef.current = new Chart(ctx, {
+          type: 'polarArea',
+          data: {
+            labels: positions.map(p => {
+              const spread = Object.values(SPREAD_TYPES).find(s => 
+                s.positions.some(pos => pos.id === p)
+              );
+              const position = spread?.positions.find(pos => pos.id === p);
+              return position?.label || p;
+            }),
+            datasets: [{
+              data: counts,
+              backgroundColor: [
+                'rgba(139, 92, 246, 0.7)',
+                'rgba(167, 139, 250, 0.7)',
+                'rgba(196, 181, 253, 0.7)',
+                'rgba(233, 213, 255, 0.7)',
+                'rgba(16, 185, 129, 0.7)',
+                'rgba(52, 211, 153, 0.7)',
+                'rgba(110, 231, 183, 0.7)',
+                'rgba(239, 68, 68, 0.7)',
+                'rgba(248, 113, 113, 0.7)',
+                'rgba(252, 165, 165, 0.7)'
+              ]
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: {
+                  color: '#e9d5ff',
+                  font: { size: 12 }
+                }
+              }
+            },
+            scales: {
+              r: {
+                ticks: {
+                  color: '#e9d5ff',
+                  stepSize: 1
+                },
+                grid: {
+                  color: 'rgba(233, 213, 255, 0.1)'
+                }
+              }
+            }
+          }
+        });
+
+        return () => {
+          if (chartRef.current) {
+            chartRef.current.destroy();
+          }
+        };
+      }, []);
+
+      return <canvas ref={canvasRef}></canvas>;
+    }
+
+    // ============= 컴포넌트 =============
+    function MainScreen({ onSelectSpread, onHistory, onStats, onAdmin, onSettings }) {
+      return (
+        <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-purple-800 flex items-center justify-center p-8">
+          <div className="text-center">
+            <div className="text-8xl mb-8 animate-bounce">🔮</div>
+            <h1 className="text-6xl font-bold text-white mb-4">
+              타로 2026
+            </h1>
+            <p className="text-xl text-purple-200 mb-12">v2.1 - Claude AI 연동</p>
+            
+            <div className="space-y-4">
+              <button
+                onClick={onSelectSpread}
+                className="w-full max-w-md bg-white/20 backdrop-blur-lg text-white px-12 py-6 rounded-2xl text-2xl font-bold hover:bg-white/30 transition-all transform hover:scale-105 border border-white/30"
+              >
+                ✨ 타로 시작하기
+              </button>
+              
+              <button
+                onClick={onHistory}
+                className="w-full max-w-md bg-white/10 backdrop-blur-lg text-purple-200 px-12 py-4 rounded-2xl text-xl hover:bg-white/20 transition-all border border-white/20"
+              >
+                📚 히스토리
+              </button>
+              
+              <button
+                onClick={onStats}
+                className="w-full max-w-md bg-white/10 backdrop-blur-lg text-purple-200 px-12 py-4 rounded-2xl text-xl hover:bg-white/20 transition-all border border-white/20"
+              >
+                📊 통계 & 차트
+              </button>
+              
+              <button
+                onClick={onSettings}
+                className="w-full max-w-md bg-white/10 backdrop-blur-lg text-purple-200 px-12 py-4 rounded-2xl text-xl hover:bg-white/20 transition-all border border-white/20"
+              >
+                ⚙️ 설정
+              </button>
+              
+              <button
+                onClick={onAdmin}
+                className="w-full max-w-md bg-white/10 backdrop-blur-lg text-purple-200 px-12 py-4 rounded-2xl text-xl hover:bg-white/20 transition-all border border-white/20"
+              >
+                🔧 관리자
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function SpreadSelectionScreen({ onSelect, onBack }) {
+      const spreads = Object.values(SPREAD_TYPES);
+
+      return (
+        <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-purple-800 p-8">
+          <div className="max-w-6xl mx-auto">
+            <div className="mb-8">
+              <button
+                onClick={onBack}
+                className="bg-white/20 text-white px-6 py-3 rounded-full font-bold hover:bg-white/30 transition-all"
+              >
+                ← 돌아가기
+              </button>
+            </div>
+
+            <h1 className="text-4xl font-bold text-white text-center mb-4">
+              스프레드 선택
+            </h1>
+            <p className="text-center text-purple-200 mb-12">
+              질문이나 상황에 맞는 스프레드를 선택하세요
+            </p>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {spreads.map((spread) => (
+                <div
+                  key={spread.id}
+                  onClick={() => onSelect(spread)}
+                  className="bg-white/10 backdrop-blur-lg rounded-2xl p-8 border border-white/20 hover:bg-white/20 cursor-pointer transition-all transform hover:scale-105"
+                >
+                  <div className="text-center mb-4">
+                    <div className="text-5xl mb-4">{spread.icon}</div>
+                    <h2 className="text-2xl font-bold text-white mb-2">{spread.name}</h2>
+                    <p className="text-purple-200 text-sm mb-4">{spread.description}</p>
+                    <div className="inline-block bg-purple-600 text-white px-4 py-2 rounded-full text-sm font-bold">
+                      {spread.cardCount}장
+                    </div>
+                  </div>
+                  
+                  <div className="mt-6 pt-6 border-t border-white/20">
+                    <p className="text-purple-200 text-xs mb-2">위치:</p>
+                    <div className="flex flex-wrap gap-2">
+                      {spread.positions.map((pos, idx) => (
+                        <span key={idx} className="text-purple-300 text-xs bg-white/10 px-2 py-1 rounded">
+                          {pos.label}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function CardPicker({ spreadType, onComplete }) {
+      useEffect(() => {
+        const timer = setTimeout(() => {
+          const cards = pickCardsForSpread(spreadType);
+          onComplete(cards);
+        }, 1500);
+        return () => clearTimeout(timer);
+      }, []);
+
+      return (
+        <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-purple-800 flex items-center justify-center">
+          <div className="text-center">
+            <div className="text-6xl mb-8 animate-pulse">🔮</div>
+            <p className="text-2xl text-white mb-4">{spreadType.name}</p>
+            <p className="text-xl text-purple-200">카드를 뽑고 있습니다...</p>
+          </div>
+        </div>
+      );
+    }
+
+    function ResultDisplay({ cards, spreadType, onReset }) {
+      const [interpretation, setInterpretation] = useState(null);
+      const [loading, setLoading] = useState(false);
+      const [saved, setSaved] = useState(false);
+      const [shareSuccess, setShareSuccess] = useState('');
+
+      const handleGetInterpretation = async () => {
+        setLoading(true);
+        
+        // API 키 확인
+        const apiKey = getApiKey();
+        if (!apiKey) {
+          setInterpretation(`⚠️ API 키가 설정되지 않았습니다.\n\n메인 화면의 "⚙️ 설정" 버튼을 눌러 Claude API 키를 입력해주세요.\n\nAPI 키는 https://console.anthropic.com 에서 발급받을 수 있습니다.`);
+          setLoading(false);
+          return;
+        }
+        
+        try {
+          // Claude API 호출을 위한 프롬프트 생성
+          let prompt = `당신은 30년 경력의 전문 타로 리더입니다. ${spreadType.name} 스프레드 결과를 해석해주세요.\n\n`;
+          prompt += `📋 스프레드 정보:\n`;
+          prompt += `${spreadType.description}\n\n`;
+          prompt += `🎴 뽑힌 카드:\n`;
+          
+          cards.forEach((card, index) => {
+            const meanings = card.orientation === 'upright' ? card.upright : card.reversed;
+            prompt += `${index + 1}. ${card.positionLabel}: ${card.name_ko} (${card.orientationLabel})\n`;
+            prompt += `   의미: ${meanings.join(', ')}\n`;
+          });
+          
+          prompt += `\n💫 요청사항:\n`;
+          prompt += `1. 각 위치의 카드가 의미하는 바를 구체적으로 설명해주세요\n`;
+          prompt += `2. 전체 카드들의 흐름과 연결성을 파악하여 종합적인 이야기로 풀어주세요\n`;
+          prompt += `3. 한국 문화와 정서에 맞게 따뜻하고 희망적인 메시지로 전달해주세요\n`;
+          prompt += `4. 실질적인 조언과 함께 앞으로 나아갈 방향을 제시해주세요\n`;
+          prompt += `5. 자연스럽고 읽기 편한 문단 형식으로 작성해주세요 (불필요한 이모지나 특수문자 제외)\n`;
+
+          // 백엔드 API 호출 (Vercel Serverless Function)
+          const response = await fetch("/api/tarot", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              prompt: prompt,
+              apiKey: apiKey
+            })
+          });
+
+          if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            
+            if (response.status === 401) {
+              throw new Error("API 키가 유효하지 않습니다. 설정에서 API 키를 확인해주세요.");
+            } else if (response.status === 429) {
+              throw new Error("API 요청 한도를 초과했습니다. 잠시 후 다시 시도해주세요.");
+            } else {
+              throw new Error(errorData.error || `API 호출 실패 (${response.status})`);
+            }
+          }
+
+          const data = await response.json();
+          
+          // API 응답에서 텍스트 추출
+          const aiResponse = data.content
+            .filter(item => item.type === "text")
+            .map(item => item.text)
+            .join("\n");
+          
+          setInterpretation(aiResponse || "해석을 생성할 수 없습니다.");
+          setLoading(false);
+          
+        } catch (error) {
+          console.error("API Error:", error);
+          setInterpretation(`⚠️ ${error.message}\n\n대신 각 카드의 의미를 참고해주세요:\n\n${cards.map(card => {
+            const meanings = card.orientation === 'upright' ? card.upright : card.reversed;
+            return `${card.positionLabel} - ${card.name_ko} (${card.orientationLabel}):\n${meanings.join(', ')}`;
+          }).join('\n\n')}`);
+          setLoading(false);
+        }
+      };
+
+      const handleSave = () => {
+        const success = saveReading(cards, interpretation, spreadType);
+        if (success) {
+          setSaved(true);
+          setTimeout(() => setSaved(false), 2000);
+        }
+      };
+
+      const handleShareText = async () => {
+        const text = generateShareText(cards, spreadType, interpretation);
+        const success = await copyToClipboard(text);
+        if (success) {
+          setShareSuccess('텍스트 복사 완료! 📋');
+          setTimeout(() => setShareSuccess(''), 2000);
+        }
+      };
+
+      const handleShareURL = async () => {
+        const url = encodeCardsToURL(cards, spreadType);
+        const success = await copyToClipboard(url);
+        if (success) {
+          setShareSuccess('URL 복사 완료! 🔗');
+          setTimeout(() => setShareSuccess(''), 2000);
+        }
+      };
+
+      return (
+        <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-purple-800 p-8">
+          <div className="max-w-4xl mx-auto">
+            <div className="mb-8 flex justify-between items-center">
+              <button
+                onClick={onReset}
+                className="bg-white/20 text-white px-6 py-3 rounded-full font-bold hover:bg-white/30 transition-all"
+              >
+                ← 새로운 리딩
+              </button>
+              <div className="text-white text-sm bg-white/10 px-4 py-2 rounded-full">
+                {spreadType.name}
+              </div>
+            </div>
+
+            <h1 className="text-4xl font-bold text-white text-center mb-12">
+              🔮 타로 결과
+            </h1>
+
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-8">
+              {cards.map((card, index) => (
+                <div
+                  key={index}
+                  className="bg-white/10 backdrop-blur-lg rounded-xl p-4 border border-white/20"
+                >
+                  <div className="text-center mb-3">
+                    <div className="text-3xl mb-2">🎴</div>
+                    <p className="text-sm text-purple-300 mb-1">{card.positionLabel}</p>
+                    <p className="text-white font-bold text-sm mb-1">{card.name_ko}</p>
+                    <p className="text-purple-200 text-xs">{card.orientationLabel}</p>
+                  </div>
+                  <div className="text-xs text-purple-300 space-y-1">
+                    {(card.orientation === 'upright' ? card.upright : card.reversed).map((meaning, i) => (
+                      <div key={i}>• {meaning}</div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {!interpretation && (
+              <div className="text-center mb-8">
+                <button
+                  onClick={handleGetInterpretation}
+                  disabled={loading}
+                  className="bg-purple-600 text-white px-8 py-4 rounded-full text-xl font-bold hover:bg-purple-700 transition-all disabled:opacity-50"
+                >
+                  {loading ? '✨ Claude AI 해석 중...' : '✨ Claude AI 해석 받기'}
+                </button>
+              </div>
+            )}
+
+            {interpretation && (
+              <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-8 border border-white/20 mb-8">
+                <h2 className="text-2xl font-bold text-white mb-6">✨ 타로 해석</h2>
+                <div className="text-purple-100 whitespace-pre-wrap leading-relaxed">
+                  {interpretation}
+                </div>
+              </div>
+            )}
+
+            {interpretation && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <button
+                    onClick={handleSave}
+                    className="bg-white/20 text-white px-6 py-3 rounded-full font-bold hover:bg-white/30 transition-all"
+                  >
+                    {saved ? '✅ 저장됨' : '💾 저장하기'}
+                  </button>
+                  
+                  <button
+                    onClick={handleShareText}
+                    className="bg-white/20 text-white px-6 py-3 rounded-full font-bold hover:bg-white/30 transition-all"
+                  >
+                    📋 텍스트 공유
+                  </button>
+                  
+                  <button
+                    onClick={handleShareURL}
+                    className="bg-white/20 text-white px-6 py-3 rounded-full font-bold hover:bg-white/30 transition-all"
+                  >
+                    🔗 URL 공유
+                  </button>
+                </div>
+                
+                {shareSuccess && (
+                  <div className="text-center text-green-300 font-bold py-2">
+                    {shareSuccess}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    function HistoryScreen({ onBack }) {
+      const [history, setHistory] = useState(getHistory());
+
+      const handleDelete = (id) => {
+        if (confirm('이 기록을 삭제하시겠습니까?')) {
+          deleteReading(id);
+          setHistory(getHistory());
+        }
+      };
+
+      return (
+        <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-purple-800 p-8">
+          <div className="max-w-4xl mx-auto">
+            <div className="mb-8">
+              <button
+                onClick={onBack}
+                className="bg-white/20 text-white px-6 py-3 rounded-full font-bold hover:bg-white/30 transition-all"
+              >
+                ← 돌아가기
+              </button>
+            </div>
+
+            <h1 className="text-4xl font-bold text-white text-center mb-12">
+              📚 타로 히스토리
+            </h1>
+
+            {history.length === 0 ? (
+              <div className="text-center text-purple-200 py-20">
+                <div className="text-6xl mb-4">📭</div>
+                <p className="text-xl">아직 저장된 기록이 없습니다</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {history.map((reading) => (
+                  <div
+                    key={reading.id}
+                    className="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20"
+                  >
+                    <div className="flex justify-between items-start mb-4">
+                      <div>
+                        <p className="text-white font-bold text-lg">{reading.date}</p>
+                        <p className="text-purple-200 text-sm">
+                          {reading.spreadName} • {new Date(reading.timestamp).toLocaleTimeString('ko-KR')}
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => handleDelete(reading.id)}
+                        className="text-red-300 hover:text-red-200"
+                      >
+                        🗑️
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2 mb-4">
+                      {reading.cards.slice(0, 3).map((card, index) => (
+                        <div key={index} className="text-center">
+                          <div className="text-2xl mb-1">🎴</div>
+                          <p className="text-white text-xs font-bold">{card.name_ko}</p>
+                          <p className="text-purple-200 text-xs">{card.positionLabel}</p>
+                        </div>
+                      ))}
+                      {reading.cards.length > 3 && (
+                        <div className="text-center text-purple-300 text-sm flex items-center justify-center">
+                          +{reading.cards.length - 3}장
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    function StatsScreen({ onBack }) {
+      const stats = getStats();
+
+      return (
+        <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-purple-800 p-8">
+          <div className="max-w-6xl mx-auto">
+            <div className="mb-8">
+              <button
+                onClick={onBack}
+                className="bg-white/20 text-white px-6 py-3 rounded-full font-bold hover:bg-white/30 transition-all"
+              >
+                ← 돌아가기
+              </button>
+            </div>
+
+            <h1 className="text-4xl font-bold text-white text-center mb-12">
+              📊 타로 통계 & 차트
+            </h1>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+              <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20 text-center">
+                <div className="text-4xl mb-2">🎴</div>
+                <p className="text-3xl font-bold text-white">{stats.totalReadings}</p>
+                <p className="text-purple-200">총 리딩 횟수</p>
+              </div>
+              <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20 text-center">
+                <div className="text-4xl mb-2">📚</div>
+                <p className="text-3xl font-bold text-white">78</p>
+                <p className="text-purple-200">전체 카드 수</p>
+              </div>
+            </div>
+
+            {stats.totalReadings > 0 && (
+              <>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                  <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20">
+                    <h2 className="text-xl font-bold text-white mb-4 text-center">정방향 vs 역방향</h2>
+                    <OrientationChart />
+                  </div>
+                  
+                  <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20">
+                    <h2 className="text-xl font-bold text-white mb-4 text-center">위치별 분포</h2>
+                    <PositionChart />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                  <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20">
+                    <h2 className="text-xl font-bold text-white mb-4 text-center">TOP 5 카드</h2>
+                    <div style={{ height: '250px' }}>
+                      <TopCardsChart />
+                    </div>
+                  </div>
+                  
+                  <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20">
+                    <h2 className="text-xl font-bold text-white mb-4 text-center">시간대별 리딩</h2>
+                    <div style={{ height: '250px' }}>
+                      <HourlyChart />
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {stats.spreadUsage && Object.keys(stats.spreadUsage).length > 0 && (
+              <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-8 border border-white/20">
+                <h2 className="text-2xl font-bold text-white mb-6">스프레드 사용 통계</h2>
+                <div className="space-y-4">
+                  {Object.entries(stats.spreadUsage).map(([spreadId, count]) => {
+                    const spread = Object.values(SPREAD_TYPES).find(s => s.id === spreadId);
+                    return (
+                      <div key={spreadId} className="flex items-center justify-between bg-white/5 rounded-lg p-4">
+                        <div className="flex items-center gap-4">
+                          <span className="text-2xl">{spread?.icon || '🎴'}</span>
+                          <span className="text-white font-bold">{spread?.name || spreadId}</span>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-2xl font-bold text-white">{count}</p>
+                          <p className="text-purple-200 text-sm">
+                            {Math.round((count / stats.totalReadings) * 100)}%
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    function AdminScreen({ onBack }) {
+      const [importSuccess, setImportSuccess] = useState('');
+      const fileInputRef = useRef(null);
+
+      const handleImport = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        try {
+          await importFromJSON(file);
+          setImportSuccess('✅ 데이터 가져오기 성공!');
+          setTimeout(() => {
+            setImportSuccess('');
+            window.location.reload();
+          }, 2000);
+        } catch (error) {
+          alert(`가져오기 실패: ${error.message}`);
+        }
+      };
+
+      const handleReset = () => {
+        const success = resetAllData();
+        if (success) {
+          window.location.reload();
+        }
+      };
+
+      return (
+        <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-purple-800 p-8">
+          <div className="max-w-4xl mx-auto">
+            <div className="mb-8">
+              <button
+                onClick={onBack}
+                className="bg-white/20 text-white px-6 py-3 rounded-full font-bold hover:bg-white/30 transition-all"
+              >
+                ← 돌아가기
+              </button>
+            </div>
+
+            <h1 className="text-4xl font-bold text-white text-center mb-12">
+              ⚙️ 관리자 페이지
+            </h1>
+
+            <div className="space-y-6">
+              <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-8 border border-white/20">
+                <h2 className="text-2xl font-bold text-white mb-6">📤 데이터 내보내기</h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <button
+                    onClick={exportToCSV}
+                    className="bg-green-600 text-white px-6 py-4 rounded-xl font-bold hover:bg-green-700 transition-all"
+                  >
+                    📊 CSV 내보내기
+                  </button>
+                  <button
+                    onClick={exportToJSON}
+                    className="bg-blue-600 text-white px-6 py-4 rounded-xl font-bold hover:bg-blue-700 transition-all"
+                  >
+                    💾 JSON 백업
+                  </button>
+                </div>
+              </div>
+
+              <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-8 border border-white/20">
+                <h2 className="text-2xl font-bold text-white mb-6">📥 데이터 가져오기</h2>
+                <input
+                  type="file"
+                  ref={fileInputRef}
+                  onChange={handleImport}
+                  accept=".json"
+                  className="hidden"
+                />
+                <button
+                  onClick={() => fileInputRef.current.click()}
+                  className="w-full bg-purple-600 text-white px-6 py-4 rounded-xl font-bold hover:bg-purple-700 transition-all"
+                >
+                  📁 JSON 파일 선택
+                </button>
+                {importSuccess && (
+                  <div className="text-center text-green-300 font-bold mt-4">
+                    {importSuccess}
+                  </div>
+                )}
+              </div>
+
+              <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-8 border border-white/20">
+                <h2 className="text-2xl font-bold text-white mb-6">🗑️ 데이터 관리</h2>
+                <button
+                  onClick={handleReset}
+                  className="w-full bg-red-600 text-white px-6 py-4 rounded-xl font-bold hover:bg-red-700 transition-all"
+                >
+                  ⚠️ 모든 데이터 초기화
+                </button>
+                <p className="text-purple-200 text-sm mt-4 text-center">
+                  * 이 작업은 되돌릴 수 없습니다
+                </p>
+              </div>
+
+              <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-8 border border-white/20">
+                <h2 className="text-2xl font-bold text-white mb-4">ℹ️ 시스템 정보</h2>
+                <div className="space-y-2 text-purple-200">
+                  <p>• 버전: v2.1 - Claude AI 연동</p>
+                  <p>• 전체 카드: 78장 (메이저 22 + 마이너 56)</p>
+                  <p>• 스프레드: 5가지</p>
+                  <p>• 기능: 공유, 차트, 관리자, 히스토리</p>
+                  <p>• AI 해석: Claude Sonnet 4 연동 ✨</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function SettingsScreen({ onBack }) {
+      const [apiKey, setApiKey] = useState(getApiKey());
+      const [showKey, setShowKey] = useState(false);
+      const [saveSuccess, setSaveSuccess] = useState(false);
+
+      const handleSave = () => {
+        if (!apiKey.trim()) {
+          alert('API 키를 입력해주세요.');
+          return;
+        }
+        
+        if (!apiKey.startsWith('sk-ant-')) {
+          if (!confirm('입력하신 API 키 형식이 올바르지 않을 수 있습니다.\n그래도 저장하시겠습니까?')) {
+            return;
+          }
+        }
+
+        const success = saveApiKey(apiKey.trim());
+        if (success) {
+          setSaveSuccess(true);
+          setTimeout(() => setSaveSuccess(false), 2000);
+        } else {
+          alert('API 키 저장에 실패했습니다.');
+        }
+      };
+
+      const handleDelete = () => {
+        if (confirm('저장된 API 키를 삭제하시겠습니까?')) {
+          deleteApiKey();
+          setApiKey('');
+          alert('API 키가 삭제되었습니다.');
+        }
+      };
+
+      const hasApiKey = apiKey && apiKey.trim().length > 0;
+
+      return (
+        <div className="min-h-screen bg-gradient-to-br from-purple-900 via-indigo-900 to-purple-800 p-8">
+          <div className="max-w-4xl mx-auto">
+            <div className="mb-8">
+              <button
+                onClick={onBack}
+                className="bg-white/20 text-white px-6 py-3 rounded-full font-bold hover:bg-white/30 transition-all"
+              >
+                ← 돌아가기
+              </button>
+            </div>
+
+            <h1 className="text-4xl font-bold text-white text-center mb-12">
+              ⚙️ 설정
+            </h1>
+
+            <div className="space-y-6">
+              <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-8 border border-white/20">
+                <h2 className="text-2xl font-bold text-white mb-6">🔑 Claude API 키 설정</h2>
+                
+                <div className="mb-6">
+                  <label className="block text-purple-200 mb-2">API 키</label>
+                  <div className="relative">
+                    <input
+                      type={showKey ? "text" : "password"}
+                      value={apiKey}
+                      onChange={(e) => setApiKey(e.target.value)}
+                      placeholder="sk-ant-api03-..."
+                      className="w-full bg-white/10 text-white px-4 py-3 rounded-lg border border-white/20 focus:outline-none focus:border-purple-400 font-mono text-sm"
+                    />
+                    <button
+                      onClick={() => setShowKey(!showKey)}
+                      className="absolute right-3 top-1/2 transform -translate-y-1/2 text-purple-300 hover:text-white"
+                    >
+                      {showKey ? '🙈' : '👁️'}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <button
+                    onClick={handleSave}
+                    className="bg-purple-600 text-white px-6 py-3 rounded-xl font-bold hover:bg-purple-700 transition-all"
+                  >
+                    💾 저장하기
+                  </button>
+                  {hasApiKey && (
+                    <button
+                      onClick={handleDelete}
+                      className="bg-red-600 text-white px-6 py-3 rounded-xl font-bold hover:bg-red-700 transition-all"
+                    >
+                      🗑️ 삭제하기
+                    </button>
+                  )}
+                </div>
+
+                {saveSuccess && (
+                  <div className="text-center text-green-300 font-bold mt-4">
+                    ✅ API 키가 저장되었습니다!
+                  </div>
+                )}
+
+                <div className="mt-6 p-4 bg-blue-500/20 border border-blue-400/30 rounded-lg">
+                  <p className="text-blue-200 text-sm mb-2">
+                    <strong>💡 API 키 발급 방법:</strong>
+                  </p>
+                  <ol className="text-blue-200 text-sm space-y-1 ml-4">
+                    <li>1. <a href="https://console.anthropic.com" target="_blank" className="underline">console.anthropic.com</a> 접속</li>
+                    <li>2. 계정 생성 또는 로그인</li>
+                    <li>3. API Keys 메뉴에서 새 키 생성</li>
+                    <li>4. 생성된 키를 복사하여 위에 입력</li>
+                  </ol>
+                </div>
+
+                <div className="mt-4 p-4 bg-yellow-500/20 border border-yellow-400/30 rounded-lg">
+                  <p className="text-yellow-200 text-sm">
+                    <strong>⚠️ 주의사항:</strong> API 키는 브라우저의 로컬 스토리지에 저장됩니다. 
+                    공용 컴퓨터나 타인과 공유하는 기기에서는 사용 후 반드시 키를 삭제해주세요.
+                  </p>
+                </div>
+              </div>
+
+              <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-8 border border-white/20">
+                <h2 className="text-2xl font-bold text-white mb-4">📊 현재 상태</h2>
+                <div className="space-y-2 text-purple-200">
+                  <p>• API 키: {hasApiKey ? '✅ 설정됨' : '❌ 미설정'}</p>
+                  <p>• AI 해석: {hasApiKey ? '사용 가능' : '사용 불가 (API 키 필요)'}</p>
+                  <p>• 모델: Claude Sonnet 4</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function App() {
+      const [screen, setScreen] = useState('main');
+      const [selectedSpread, setSelectedSpread] = useState(null);
+      const [selectedCards, setSelectedCards] = useState(null);
+
+      useEffect(() => {
+        initStats();
+        
+        // URL 공유 확인
+        const sharedCards = decodeCardsFromURL();
+        if (sharedCards && sharedCards.length > 0) {
+          const params = new URLSearchParams(window.location.search);
+          const spreadId = params.get('spread');
+          const spread = Object.values(SPREAD_TYPES).find(s => s.id === spreadId);
+          
+          if (spread) {
+            setSelectedSpread(spread);
+            setSelectedCards(sharedCards);
+            setScreen('result');
+          }
+        }
+      }, []);
+
+      const handleSelectSpread = () => {
+        setScreen('spread_selection');
+      };
+
+      const handleSpreadSelected = (spread) => {
+        setSelectedSpread(spread);
+        setScreen('picking');
+      };
+
+      const handleComplete = (cards) => {
+        setSelectedCards(cards);
+        setScreen('result');
+      };
+
+      const handleReset = () => {
+        setSelectedCards(null);
+        setSelectedSpread(null);
+        setScreen('main');
+        window.history.pushState({}, '', window.location.pathname);
+      };
+
+      const handleHistory = () => {
+        setScreen('history');
+      };
+
+      const handleStats = () => {
+        setScreen('stats');
+      };
+
+      const handleAdmin = () => {
+        setScreen('admin');
+      };
+
+      const handleSettings = () => {
+        setScreen('settings');
+      };
+
+      const handleBack = () => {
+        setScreen('main');
+      };
+
+      if (screen === 'main') {
+        return <MainScreen 
+          onSelectSpread={handleSelectSpread} 
+          onHistory={handleHistory} 
+          onStats={handleStats}
+          onSettings={handleSettings}
+          onAdmin={handleAdmin}
+        />;
+      }
+
+      if (screen === 'spread_selection') {
+        return <SpreadSelectionScreen onSelect={handleSpreadSelected} onBack={handleBack} />;
+      }
+
+      if (screen === 'picking' && selectedSpread) {
+        return <CardPicker spreadType={selectedSpread} onComplete={handleComplete} />;
+      }
+
+      if (screen === 'result' && selectedCards && selectedSpread) {
+        return <ResultDisplay cards={selectedCards} spreadType={selectedSpread} onReset={handleReset} />;
+      }
+
+      if (screen === 'history') {
+        return <HistoryScreen onBack={handleBack} />;
+      }
+
+      if (screen === 'stats') {
+        return <StatsScreen onBack={handleBack} />;
+      }
+
+      if (screen === 'settings') {
+        return <SettingsScreen onBack={handleBack} />;
+      }
+
+      if (screen === 'admin') {
+        return <AdminScreen onBack={handleBack} />;
+      }
+
+      return null;
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>

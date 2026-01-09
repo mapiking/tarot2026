@@ -1,0 +1,23 @@
+{
+  "version": 2,
+  "builds": [
+    {
+      "src": "api/tarot.js",
+      "use": "@vercel/node"
+    },
+    {
+      "src": "tarot2026-v2.1-API.html",
+      "use": "@vercel/static"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/api/tarot",
+      "dest": "/api/tarot.js"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/tarot2026-v2.1-API.html"
+    }
+  ]
+}
